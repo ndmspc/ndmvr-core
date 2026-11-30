@@ -634,6 +634,14 @@ export class THnPainter extends TPainter {
         contentMin = contentMax - 0.2;
       }
 
+      // `structure` draws the cells of a **content/id** projection at one size. An entry id is a label, not
+      // a magnitude: scaling a cell by the id itself turns every populated bin into a near full-size box,
+      // and the levels then run into one another (the map reads as overlapping slabs). Every populated
+      // bin holds exactly one entry here, so showing them all at the same size is what the projection is.
+      // The ranges above are still used, for the colour, while the box size is fixed.
+      const structureContent =
+        this.config.scale.content === "structure" && this.selectedArray === "content";
+
       const isTH3 = obj._typename.substring(0, 3) === "TH3";
       const isTH2 = obj._typename.substring(0, 3) === "TH2";
       const isTH1 = obj._typename.substring(0, 3) === "TH1";
@@ -708,7 +716,10 @@ export class THnPainter extends TPainter {
         // console.log("content", content, "error", error, "scaleValue: ", scaleValue, "outside?: ", outside, "scaleMin", scaleMin, "scaleMax", scaleMax );
 
         let scaleFactor = 1;
-        if (scaleMin === scaleMax) {
+        if (structureContent) {
+          // Empty bins stay invisible; every populated one is a full cell.
+          scaleFactor = scaleValue === 0 ? 0 : 1;
+        } else if (scaleMin === scaleMax) {
           scaleFactor = 1;
         } else if ((scaleValue >= scaleMin) === !outside) {
           const contentPer = scaleType[0].scaleType === "log10"
